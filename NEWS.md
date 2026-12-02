@@ -1,3 +1,13 @@
+# trajmsm 0.1.8
+
+- `ggtraj()` now summarizes raw longitudinal observations by trajectory
+  group and visit and reports recorded and nonmissing observation counts.
+  Existing calls with pre-aggregated data remain supported.
+- The plotting function now applies `FUN`, supports irregular visit times
+  and explicit gaps, and uses current ggplot2 syntax.
+- The companion guide can plot directly from longitudinal data and retains
+  support for the previous interface. The estimators are unchanged.
+
 # trajmsm 0.1.7
 
 - Fix weight handling in `trajmsm_ipw()` for binary and Gaussian outcomes.
