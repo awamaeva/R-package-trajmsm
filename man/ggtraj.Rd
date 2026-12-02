@@ -2,48 +2,89 @@
 % Please edit documentation in R/ggtraj.R
 \name{ggtraj}
 \alias{ggtraj}
-\title{ggplot Trajectory}
+\title{Plot observed treatment trajectories by assigned group}
 \usage{
-ggtraj(traj_data, treatment, time, identifier, class, FUN = mean, ...)
+ggtraj(
+  traj_data,
+  treatment,
+  time,
+  identifier = NULL,
+  class,
+  FUN = mean,
+  ...,
+  data_mode = c("auto", "raw", "summary"),
+  na.rm = TRUE,
+  fun_args = list(),
+  point_args = list(),
+  line_args = list(),
+  summary_label = NULL,
+  visit_grid = NULL,
+  value_type = c("observed", "fitted_probability")
+)
 }
 \arguments{
-\item{traj_data}{Merged datasets containing observed data in long format and trajectory groups.}
+\item{traj_data}{A data frame in long or pre-aggregated format.}
 
-\item{treatment}{Name of the time-varying treatment.}
+\item{treatment, time, identifier, class}{Column names (character strings).
+Treatment must be numeric or logical; time numeric, Date or POSIXct.
+The identifier is required for raw data and optional for summaries.}
 
-\item{time}{Name of the time variable.}
+\item{FUN}{Function (or function name) returning one numeric or logical
+value per group-visit. Defaults to mean; used only for raw data.}
 
-\item{identifier}{Name of the identifier variable.}
+\item{...}{Named graphical arguments shared by geom_point and geom_line,
+e.g. alpha. Use point_args and line_args for layer-specific arguments.}
 
-\item{class}{Name of the trajectory groups.}
+\item{data_mode}{One of "auto", "raw" or "summary". Auto uses raw mode
+when the identifier column exists; otherwise it requires unique group-visit
+rows and uses summary mode. Set explicitly to avoid ambiguity.}
 
-\item{FUN}{Specify which statistics to display, by default calculate the mean.}
+\item{na.rm}{Logical. In raw mode, omit missing treatment values (TRUE,
+default) or return NA for any group-visit containing a missing value (FALSE).}
 
-\item{\dots}{Additional arguments to be passed to ggplot functions.}
+\item{fun_args}{Named list of extra arguments to FUN, e.g. list(trim = .1).}
+
+\item{point_args, line_args}{Named lists of layer-specific graphical arguments.
+These override shared arguments. Use size for points and linewidth for lines.}
+
+\item{summary_label}{Optional descriptive y-axis label, e.g. "Proportion treated".}
+
+\item{visit_grid}{Optional vector of expected visits, of the same time type.
+It must include every observed time. Missing group-visits are inserted as
+NA, breaking lines at those visits. NULL connects successive recorded visits.}
+
+\item{value_type}{Either "observed" (default) or "fitted_probability".
+The latter is only for externally supplied probabilities in summary mode.}
 }
 \value{
-A ggplot object representing the trajectory groups using the observed treatment.
+A ggplot object. Its data retain the selected column names. In raw
+  mode, .ggtraj_n_rows and .ggtraj_n_observed give the number of participant
+  rows and nonmissing treatments per group-visit (zero for inserted visits).
+  Summary mode preserves supplied columns; unknown values at inserted visits
+  are NA, including any user-supplied counts.
 }
 \description{
-Use \code{"ggplot2"} to plot trajectory groups produced by the function \code{"build_traj"} using the observed treatment.
+Summarize longitudinal treatment observations by group and visit, or plot
+supplied group-visit summaries without aggregating them again.
+}
+\details{
+Raw data must have at most one row per participant and visit, with
+  one fixed group per participant. Missing identifiers, times or groups are
+  rejected. All-missing group-visits yield NA, without calling FUN. Missing
+  treatment is not imputed; denominators can change across visits. Absent
+  visits are not inferred unless visit_grid is supplied. No interpolation,
+  weighting, model fitting or uncertainty estimation is performed. Fitted
+  treatment probabilities are not posterior class-assignment probabilities.
+  In summary mode FUN, fun_args and na.rm do not alter supplied values.
+  When more than six trajectory groups are shown, point shapes and line
+  types are reused so all groups stay visible. Consider faceting for clarity.
 }
 \examples{
-\donttest{
-obsdata_long = gendata(n = 1000, format = "long", total_followup = 12, seed = 945)
-restraj = build_traj(obsdata = obsdata_long, number_traj = 3,
-formula = as.formula(cbind(statins, 1 - statins) ~ time), identifier = "id")
-datapost = restraj$data_post
-head(datapost)
-traj_data_long <- merge(obsdata_long, datapost, by = "id")
-    AggFormula <- as.formula(paste("statins", "~", "time", "+", "class"))
-    Aggtraj_data <- aggregate(AggFormula, data = traj_data_long, FUN = mean)
-    Aggtraj_data
-#Aggtraj_data with labels
-traj_data_long[ , "traj_group"] <- factor(ifelse(traj_data_long[ , "class"] == "3" ,"Group1" ,
-ifelse (traj_data_long[ , "class"]== "1" , "Group2" ,"Group3")))
-AggFormula <- as.formula(paste("statins", "~", "time", "+", "traj_group"))
-Aggtraj_data <- aggregate(AggFormula, data = traj_data_long, FUN = mean)
-ggtraj(traj_data =  Aggtraj_data,
-treatment = "statins",time= "time",identifier="id",class = "traj_group", FUN = mean)
-}
+d <- data.frame(id = c(1, 2, 1, 2), visit = c(0, 0, 1.5, 1.5),
+                group = "A", treated = c(0, 1, 1, NA))
+ggtraj(d, "treated", "visit", "id", "group")
+ggtraj(d, "treated", "visit", "id", "group", FUN = sum)
+ggtraj(d, "treated", "visit", "id", "group", visit_grid = c(0, 1, 1.5))
+s <- data.frame(visit = c(0, 1.5), group = "A", treated = c(.5, 1))
+ggtraj(s, "treated", "visit", "id", "group")
 }

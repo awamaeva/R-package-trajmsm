@@ -34,12 +34,21 @@ if (interactive() || "--plot" %in% commandArgs(trailingOnly = TRUE)) {
   # Join by ID; use the same relevelled group labels as the outcome analysis.
   plot_data <- transform(long, group = wide$trajectory[match(id, wide$id)])
   stopifnot(!anyNA(plot_data$group))
-  # ggtraj plots supplied values, so compute the proportions first.
-  visit_means <- aggregate(statins ~ time + group, data = plot_data, FUN = mean)
-  p <- trajmsm::ggtraj(
-    traj_data = visit_means, treatment = "statins", time = "time",
-    identifier = "id", class = "group"
-  ) +
+  # Support both the new raw-data interface and the existing CRAN release.
+  if ("data_mode" %in% names(formals(trajmsm::ggtraj))) {
+    trajectory_plot <- trajmsm::ggtraj(
+      traj_data = plot_data, treatment = "statins", time = "time",
+      identifier = "id", class = "group", data_mode = "raw",
+      summary_label = "Proportion treated", visit_grid = years
+    )
+  } else {
+    visit_means <- aggregate(statins ~ time + group, data = plot_data, FUN = mean)
+    trajectory_plot <- trajmsm::ggtraj(
+      traj_data = visit_means, treatment = "statins", time = "time",
+      identifier = "id", class = "group"
+    )
+  }
+  p <- trajectory_plot +
     ggplot2::scale_color_manual(values = c("#193b68", "#984818")) +
     ggplot2::scale_y_continuous(
       limits = c(0, 1), breaks = seq(0, 1, .25),

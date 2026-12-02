@@ -65,7 +65,7 @@ Check that the fit recovered the requested number of groups, inspect group sizes
 
 ### Plot observed trajectories by group
 
-Join each person's assigned group back to their visits by ID. Average the binary treatment within each group and year, then pass those eight means to the package's `ggtraj()` helper.
+Join each person's assigned group back to their visits by ID. Pass the longitudinal rows directly to `ggtraj()`: its default mean summarizes the binary treatment within each group and year. Each participant contributes at most one observation per visit. Missing treatment is excluded from that visit's denominator by default; inspect `p$data` for `.ggtraj_n_rows` and `.ggtraj_n_observed`. With `visit_grid = years`, an absent group-year is displayed as a gap rather than connected across. The short snippet below uses the upgraded plotting function. The [complete script](getting-started.R) also works with version 0.1.7 by computing the means first.
 
 ![Line chart of observed treatment proportions from 2011 to 2014. Group 1: 87%, 55%, 0%, 0%; group 2: 64%, 63%, 77%, 78%.](figures/observed-trajectories.svg)
 
@@ -77,11 +77,11 @@ Run this after the complete script has created `long` and `wide`:
 # Join by ID; use the same relevelled group labels as the outcome analysis.
 plot_data <- transform(long, group = wide$trajectory[match(id, wide$id)])
 stopifnot(!anyNA(plot_data$group))
-# ggtraj plots supplied values, so compute the proportions first.
-visit_means <- aggregate(statins ~ time + group, data = plot_data, FUN = mean)
+# Summarize raw longitudinal data directly.
 p <- trajmsm::ggtraj(
-  traj_data = visit_means, treatment = "statins", time = "time",
-  identifier = "id", class = "group"
+  traj_data = plot_data, treatment = "statins", time = "time",
+  identifier = "id", class = "group", data_mode = "raw",
+  summary_label = "Proportion treated", visit_grid = years
 ) +
   ggplot2::scale_color_manual(values = c("#193b68", "#984818")) +
   ggplot2::scale_y_continuous(
